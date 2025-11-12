@@ -1,8 +1,10 @@
-import { Body, ContextParam, Controller, Delete, Get, Post, Query } from '@afilmory/framework'
+import type { PhotoManifestItem } from '@afilmory/builder'
+import { Body, ContextParam, Controller, Delete, Get, Param, Patch, Post, Query } from '@afilmory/framework'
 import { BizException, ErrorCode } from 'core/errors'
-import { Roles } from 'core/guards/roles.decorator'
 import type { Context } from 'hono'
 
+import { StaticWebManifestService } from '../static-web/static-web-manifest.service'
+import { UpdatePhotoDescriptionDto } from './photo.dto'
 import type { PhotoAssetListItem, PhotoAssetSummary } from './photo-asset.service'
 import { PhotoAssetService } from './photo-asset.service'
 
@@ -11,13 +13,20 @@ type DeleteAssetsDto = {
 }
 
 @Controller('photos')
-@Roles('admin')
 export class PhotoController {
-  constructor(private readonly photoAssetService: PhotoAssetService) {}
+  constructor(
+    private readonly photoAssetService: PhotoAssetService,
+    private readonly staticWebManifestService: StaticWebManifestService,
+  ) {}
 
   @Get('assets')
   async listAssets(): Promise<PhotoAssetListItem[]> {
     return await this.photoAssetService.listAssets()
+  }
+
+  @Get('manifest')
+  async getManifest() {
+    return await this.staticWebManifestService.getManifest()
   }
 
   @Get('assets/summary')
@@ -30,6 +39,19 @@ export class PhotoController {
     const ids = Array.isArray(body?.ids) ? body.ids : []
     await this.photoAssetService.deleteAssets(ids)
     return { ids, deleted: true }
+  }
+
+  @Patch(':photoId/description')
+  async updatePhotoDescription(
+    @Param('photoId') photoId: string,
+    @Body() body: UpdatePhotoDescriptionDto,
+  ): Promise<{ photo: PhotoManifestItem }> {
+    const { description } = body
+    const result = await this.photoAssetService.updatePhotoDescription(photoId, description)
+
+    return {
+      photo: result,
+    }
   }
 
   @Post('assets/upload')

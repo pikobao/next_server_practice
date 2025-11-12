@@ -16,7 +16,9 @@ import { ImageLoaderManager } from '~/lib/image-loader-manager'
 import { getImageFormat } from '~/lib/image-utils'
 import type { PhotoManifest } from '~/types/photo'
 
-export const MasonryPhotoItem = ({ data, width, index: _ }: { data: PhotoManifest; width: number; index: number }) => {
+const imageStateCache = new Map<string, { imageLoaded: boolean; imageError: boolean }>()
+
+export const MasonryPhotoItem = ({ data, width }: { data: PhotoManifest; width: number; index: number }) => {
   const photos = useContextPhotos()
   const photoViewer = usePhotoViewer()
   const { t } = useTranslation()
@@ -34,12 +36,20 @@ export const MasonryPhotoItem = ({ data, width, index: _ }: { data: PhotoManifes
   const hoverTimerRef = useRef<NodeJS.Timeout | null>(null)
   const imageLoaderManagerRef = useRef<ImageLoaderManager | null>(null)
 
+  useEffect(() => {
+    const cachedState = imageStateCache.get(data.id)
+    setImageLoaded(cachedState?.imageLoaded ?? false)
+    setImageError(cachedState?.imageError ?? false)
+  }, [data.id])
+
   const handleImageLoad = () => {
     setImageLoaded(true)
+    imageStateCache.set(data.id, { imageLoaded: true, imageError: false })
   }
 
   const handleImageError = () => {
     setImageError(true)
+    imageStateCache.set(data.id, { imageLoaded: false, imageError: true })
   }
 
   const handleClick = () => {
@@ -207,11 +217,13 @@ export const MasonryPhotoItem = ({ data, width, index: _ }: { data: PhotoManifes
       {!imageError && (
         <img
           ref={imageRef}
-          src={data.thumbnailUrl}
+          src={data.thumbnailUrl || data.originalUrl}
           alt={data.title}
           className={clsx('absolute inset-0 h-full w-full object-cover duration-300 group-hover:scale-105')}
           onLoad={handleImageLoad}
           onError={handleImageError}
+          loading="lazy"
+          decoding="async"
         />
       )}
 

@@ -30,6 +30,33 @@ class PhotoLoader {
     return this.photoMap[id]
   }
 
+  updatePhoto(
+    id: string,
+    updates: Partial<PhotoManifestItem> | ((photo: PhotoManifestItem) => Partial<PhotoManifestItem> | void | undefined),
+  ): PhotoManifestItem | null {
+    const photo = this.photoMap[id]
+    if (!photo) {
+      return null
+    }
+
+    const resolvedUpdates = typeof updates === 'function' ? (updates(photo) ?? {}) : (updates ?? {})
+
+    for (const [key, value] of Object.entries(resolvedUpdates)) {
+      if (value === undefined) {
+        continue
+      }
+
+      if (value === null) {
+        delete photo[key]
+        continue
+      }
+
+      photo[key] = value
+    }
+
+    return photo
+  }
+
   getAllTags() {
     const tagSet = new Set<string>()
     this.photos.forEach((photo) => {

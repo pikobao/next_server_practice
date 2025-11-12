@@ -14,6 +14,8 @@ export interface SiteConfig {
   map?: MapConfig
   mapStyle?: string
   mapProjection?: 'globe' | 'mercator'
+  showcase?: ShowcaseConfig
+  photoDescriptions?: Record<string, string>
 }
 
 /**
@@ -42,11 +44,17 @@ interface Social {
   rss?: boolean
 }
 
+interface ShowcaseConfig {
+  enable?: boolean
+  heading?: string
+  subheading?: string
+  highlightIds?: string[]
+}
+
 const defaultConfig: SiteConfig = {
   name: "Innei's Afilmory",
   title: "Innei's Afilmory",
-  description:
-    'Capturing beautiful moments in life, documenting daily warmth and emotions through my lens.',
+  description: 'Capturing beautiful moments in life, documenting daily warmth and emotions through my lens.',
   url: 'https://afilmory.innei.in',
   accentColor: '#007bff',
   author: {
@@ -54,6 +62,12 @@ const defaultConfig: SiteConfig = {
     url: 'https://innei.in/',
     avatar: 'https://cdn.jsdelivr.net/gh/Innei/static@master/avatar.png',
   },
+  showcase: {
+    enable: true,
+    heading: 'Stories in Motion',
+    subheading: 'Scroll sideways or use the arrow keys to reveal the story behind each frame.',
+  },
+  photoDescriptions: {},
 }
 export const siteConfig: SiteConfig = merge(defaultConfig, userConfig) as any
 

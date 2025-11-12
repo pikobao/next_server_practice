@@ -163,6 +163,16 @@ pnpm dev
 pnpm build
 ```
 
+### Password Protection (SSR)
+
+To gate the gallery with a password in the SSR host:
+
+- Set `AUTH_PASSWORD` with your plain text password **or** provide a precomputed SHA-256 digest via `AUTH_PASSWORD_SHA256`.
+- (Optional) Set `AUTH_SESSION_SECRET` to customise the cookie signing secret (min length 16).
+- Restart the SSR server (`pnpm dev` / deployment) after updating environment variables.
+
+When enabled, `apps/ssr` will expose a `/login` page that sets a secure cookie before serving the SPA or proxying assets.
+
 ### Notes
 
 - Ensure your S3 bucket already contains photo files
@@ -214,3 +224,10 @@ Attribution Network License (ANL) v1.0 © 2025 Afilmory Team. See [LICENSE](LICE
 ---
 
 If this project helps you, please give it a ⭐️ Star for support!
+
+
+- build: 
+  pnpm run build:manifest -- --force
+- run: 
+- AUTH_PASSWORD=20021226 FILESYSTEM_API=true FILESYSTEM_PHOTOS_PATH=../../photos pnpm dev
+这里必须是全局路径

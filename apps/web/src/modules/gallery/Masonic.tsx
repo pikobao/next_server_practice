@@ -24,25 +24,37 @@ export const Masonry = <Item,>(props: MasonryProps<Item> & { ref?: React.Ref<Mas
   const [isScrolling, setIsScrolling] = React.useState(false)
   const scrollElement = useScrollViewElement()
 
-  const fps = props.scrollFps || 12
+  const fps = props.scrollFps || 60
   React.useEffect(() => {
     if (!scrollElement) return
 
-    const scrollTimer: number | null = null
-    const handleScroll = throttle(() => {
-      setIsScrolling(true)
-      setScrollTop(scrollElement.scrollTop)
-    }, 1000 / fps)
+    let frameId: number | null = null
+    let latestScrollTop = scrollElement.scrollTop
 
-    scrollElement.addEventListener('scroll', handleScroll)
+    const flushScrollTop = () => {
+      frameId = null
+      setScrollTop(latestScrollTop)
+    }
+
+    setScrollTop(latestScrollTop)
+
+    const handleScroll = () => {
+      setIsScrolling(true)
+      latestScrollTop = scrollElement.scrollTop
+      if (frameId === null) {
+        frameId = requestAnimationFrame(flushScrollTop)
+      }
+    }
+
+    scrollElement.addEventListener('scroll', handleScroll, { passive: true })
 
     return () => {
       scrollElement.removeEventListener('scroll', handleScroll)
-      if (scrollTimer) {
-        clearTimeout(scrollTimer)
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId)
       }
     }
-  }, [fps, scrollElement])
+  }, [scrollElement])
   const didMount = React.useRef(0)
   React.useEffect(() => {
     if (didMount.current === 1) setIsScrolling(true)

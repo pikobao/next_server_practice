@@ -654,6 +654,52 @@ export class PhotoAssetService {
     return await Promise.resolve(storageManager.generatePublicUrl(storageKey))
   }
 
+  async updatePhotoDescription(photoId: string, description: string | null) {
+    const tenant = requireTenantContext()
+    const db = this.dbAccessor.get()
+
+    const [record] = await db
+      .select()
+      .from(photoAssets)
+      .where(and(eq(photoAssets.tenantId, tenant.tenant.id), eq(photoAssets.photoId, photoId)))
+      .limit(1)
+
+    if (!record) {
+      throw new BizException(ErrorCode.COMMON_NOT_FOUND, {
+        message: `找不到编号为 ${photoId} 的照片`,
+      })
+    }
+
+    const manifest = structuredClone(record.manifest)
+    if (!manifest || !manifest.data) {
+      throw new BizException(ErrorCode.IMAGE_PROCESSING_FAILED, {
+        message: `照片 ${photoId} 缺少有效的清单数据，无法更新描述信息`,
+      })
+    }
+
+    if (description && description.length > 0) {
+      manifest.data.description = description
+    } else {
+      delete manifest.data.description
+    }
+
+    const now = new Date().toISOString()
+
+    const [updated] = await db
+      .update(photoAssets)
+      .set({
+        manifest,
+        manifestVersion: CURRENT_PHOTO_MANIFEST_VERSION,
+        updatedAt: now,
+      })
+      .where(and(eq(photoAssets.tenantId, tenant.tenant.id), eq(photoAssets.photoId, photoId)))
+      .returning({
+        manifest: photoAssets.manifest,
+      })
+
+    return updated.manifest.data
+  }
+
   private createStorageManager(builderConfig: BuilderConfig, storageConfig: StorageConfig): StorageManager {
     const builder = this.photoBuilderService.createBuilder(builderConfig)
     this.photoStorageService.registerStorageProviderPlugin(builder, storageConfig)

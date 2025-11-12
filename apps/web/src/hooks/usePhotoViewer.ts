@@ -2,7 +2,7 @@ import { photoLoader } from '@afilmory/data'
 import { atom, useAtom, useAtomValue } from 'jotai'
 import { use, useCallback, useMemo } from 'react'
 
-import { gallerySettingAtom } from '~/atoms/app'
+import { gallerySettingAtom, photosRevisionAtom } from '~/atoms/app'
 import { jotaiStore } from '~/lib/jotai'
 import { trackView } from '~/lib/tracker'
 import { PhotosContext } from '~/providers/photos-provider'
@@ -105,11 +105,11 @@ export const getFilteredPhotos = () => {
 export const usePhotos = () => {
   const { sortOrder, selectedTags, selectedCameras, selectedLenses, selectedRatings, tagFilterMode } =
     useAtomValue(gallerySettingAtom)
-
+  const photosRevision = useAtomValue(photosRevisionAtom)
   const masonryItems = useMemo(() => {
+    void photosRevision
     return filterAndSortPhotos(selectedTags, selectedCameras, selectedLenses, selectedRatings, sortOrder, tagFilterMode)
-  }, [sortOrder, selectedTags, selectedCameras, selectedLenses, selectedRatings, tagFilterMode])
-
+  }, [sortOrder, selectedTags, selectedCameras, selectedLenses, selectedRatings, tagFilterMode, photosRevision])
   return masonryItems
 }
 

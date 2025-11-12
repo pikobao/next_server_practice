@@ -53,6 +53,66 @@ pnpm format
 pnpm --filter web type-check
 ```
 
+### Filesystem API Mode
+
+在不启用数据库的情况下，也可以通过内置的轻量文件系统 API 管理本地照片。需要注意该模式只针对开发环境，写入/删除文件后仍需要运行 `pnpm run build:manifest` 才能刷新主画廊的清单和缩略图。
+
+1. 启动 SSR + Web：`FILESYSTEM_API=true pnpm dev`
+2. 可选：重定向照片目录 `FILESYSTEM_PHOTOS_PATH=/absolute/path/to/photos`
+3. 可选：重定向清单文件 `FILESYSTEM_MANIFEST_PATH=/absolute/path/to/photos-manifest.json`
+4. 通过界面上传的文件会落在 `apps/web/public/photos`（或你指定的目录），删除操作同样作用于该文件夹。
+
+如需回到完整后端模式，取消 `FILESYSTEM_API` 并启动 `pnpm --filter @afilmory/core dev` 即可。
+
+### 运行模式与默认配置
+
+- 默认启动（根目录执行 `pnpm dev`）
+  - 启动 `@afilmory/ssr` 的开发模式（并发启动 Next + Vite）：
+    - Next（SSR）：`http://localhost:1924`
+    - Vite（Web SPA）：`http://localhost:13333`
+  - 默认不启用后端 API（`injectConfig.useApi = false`），除非：
+    - 设置了 `PG_CONNECTION_STRING`（数据库模式），或
+    - 设置了 `FILESYSTEM_API=true`（文件系统 API 模式）。
+
+- 文件系统 API 模式（无数据库）
+  - 默认照片目录（未显式配置时）：`apps/web/public/photos`
+  - 默认清单文件（未显式配置时）：`packages/data/src/photos-manifest.json`
+  - 启动：
+    ```bash
+    # 仅开启本地文件 API（上传/删除直写本地文件夹）
+    FILESYSTEM_API=true pnpm dev
+
+    # 可选：自定义路径
+    FILESYSTEM_API=true \
+    FILESYSTEM_PHOTOS_PATH=/absolute/path/to/photos \
+    FILESYSTEM_MANIFEST_PATH=/absolute/path/to/photos-manifest.json \
+    pnpm dev
+    ```
+
+- 完整后端（数据库）模式
+  - 终端 1：启动后端 Core（提供 /api）
+    ```bash
+    DATABASE_URL=postgres://user:pass@localhost:5432/afilmory \
+    REDIS_URL=redis://localhost:6379 \
+    CONFIG_ENCRYPTION_KEY=please_change_me_32_chars_min \
+    pnpm --filter @afilmory/core dev
+    ```
+  - 终端 2：启动 SSR + Web，并打开前端管理能力
+    ```bash
+    PG_CONNECTION_STRING=postgres://user:pass@localhost:5432/afilmory pnpm dev
+    ```
+
+- 纯静态只读模式（无任何后端）
+  - 构建清单与缩略图：
+    ```bash
+    pnpm run build:manifest
+    ```
+  - 启动 SSR + Web：
+    ```bash
+    pnpm dev
+    ```
+  - 说明：前端不可见“上传/删除/下载”按钮；新增/删除文件后需再次运行 `pnpm run build:manifest` 才会刷新主画廊。
+
 ## Architecture
 
 The project employs a sophisticated, modular architecture that separates concerns across different applications and packages, enabling independent development, deployment, and scaling.

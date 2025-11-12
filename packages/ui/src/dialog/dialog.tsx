@@ -38,10 +38,11 @@ const DialogClose = DialogPrimitive.Close
 const DialogPortal = ({ children, ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) => {
   const { open } = React.use(DialogContext)
   const to = useRootPortal()
+  const renderedChildren = React.useMemo(() => React.Children.toArray(children), [children])
 
   return (
     <DialogPrimitive.Portal container={to} forceMount {...props}>
-      <AnimatePresence mode="wait">{open && children}</AnimatePresence>
+      <AnimatePresence mode="sync">{open ? renderedChildren : null}</AnimatePresence>
     </DialogPrimitive.Portal>
   )
 }
@@ -110,7 +111,7 @@ const DialogContent = ({
         />
 
         {/* Content */}
-        <div className="relative flex h-0 flex-1 flex-col">{children}</div>
+        <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
       </m.div>
     </DialogPrimitive.Content>
   </DialogPortal>

@@ -18,6 +18,7 @@ import type { MasonryRef } from './Masonic'
 import { Masonry } from './Masonic'
 import { MasonryHeaderMasonryItem } from './MasonryHeaderMasonryItem'
 import { MasonryPhotoItem } from './MasonryPhotoItem'
+import { ShowcaseReel } from './ShowcaseReel'
 
 class MasonryHeaderItem {
   static default = new MasonryHeaderItem()
@@ -124,6 +125,8 @@ export const MasonryRoot = () => {
 
   return (
     <>
+      <ShowcaseReel photos={photos} />
+
       {/* 桌面端：左右分布 */}
       {!isMobile && (
         <>
@@ -148,7 +151,7 @@ export const MasonryRoot = () => {
         </div>
       )}
 
-      <div className="p-1 lg:px-0 lg:pb-0 [&_*]:!select-none">
+      <div className="p-1 pt-0 lg:px-0 lg:pb-0 [&_*]:!select-none">
         {isMobile && <MasonryHeaderMasonryItem className="mb-1" />}
         <Masonry<MasonryItemType>
           ref={masonryRef}
@@ -168,6 +171,7 @@ export const MasonryRoot = () => {
           columnGutter={4}
           rowGutter={4}
           itemHeightEstimate={400}
+          overscanBy={4}
           itemKey={useCallback((data, _index) => {
             if (data instanceof MasonryHeaderItem) {
               return 'header'
@@ -225,13 +229,11 @@ export const MasonryItem = memo(
         opacity: 0,
         y: 30,
         scale: 0.95,
-        filter: 'blur(4px)',
       },
       visible: {
         opacity: 1,
         y: 0,
         scale: 1,
-        filter: 'blur(0px)',
         transition: {
           ...Spring.presets.smooth,
           delay,
@@ -241,19 +243,27 @@ export const MasonryItem = memo(
 
     if (data instanceof MasonryHeaderItem) {
       return <MasonryHeaderMasonryItem style={{ width }} key={itemKey} />
-    } else {
+    }
+
+    if (shouldAnimate) {
       return (
         <m.div
           key={itemKey}
-          variants={shouldAnimate ? itemVariants : undefined}
-          initial={shouldAnimate ? 'hidden' : 'visible'}
+          variants={itemVariants}
+          initial="hidden"
           animate="visible"
-          onAnimationComplete={shouldAnimate ? onAnimationComplete : undefined}
+          onAnimationComplete={onAnimationComplete}
         >
           <MasonryPhotoItem data={data as PhotoManifest} width={width} index={index} />
         </m.div>
       )
     }
+
+    return (
+      <div key={itemKey}>
+        <MasonryPhotoItem data={data as PhotoManifest} width={width} index={index} />
+      </div>
+    )
   },
 )
 
@@ -289,7 +299,7 @@ const FloatingActionBar = ({ showFloatingActions }: { showFloatingActions: boole
             'border-material-opaque rounded-xl border bg-black/60 p-3 shadow-2xl backdrop-blur-[70px]',
             isMobile
               ? 'rounded-t-none rounded-br-none -translate-y-px'
-              : 'fixed top-4 right-4 z-50 lg:top-6 lg:right-6',
+              : 'fixed bottom-6 right-6 z-50 lg:bottom-8 lg:right-8',
           )}
         >
           <ActionGroup />

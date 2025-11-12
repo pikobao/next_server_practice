@@ -27,7 +27,12 @@ export const useVisiblePhotosDateRange = (_photos: PhotoManifest[]) => {
     location: undefined,
   })
 
-  const currentRange = useRef<VisibleRange>({ start: 0, end: 0 })
+  const currentRange = useRef<VisibleRange & { firstId?: string; lastId?: string }>({
+    start: -1,
+    end: -1,
+    firstId: undefined,
+    lastId: undefined,
+  })
 
   const getPhotoDate = useCallback((photo: PhotoManifest): Date => {
     // 优先使用 EXIF 中的拍摄时间
@@ -114,6 +119,7 @@ export const useVisiblePhotosDateRange = (_photos: PhotoManifest[]) => {
   const calculateDateRange = useCallback(
     (startIndex: number, endIndex: number, items: any[]) => {
       if (!items || items.length === 0) {
+        currentRange.current = { start: -1, end: -1, firstId: undefined, lastId: undefined }
         setDateRange({
           startDate: null,
           endDate: null,
@@ -123,12 +129,31 @@ export const useVisiblePhotosDateRange = (_photos: PhotoManifest[]) => {
         return
       }
 
+      const previousRange = currentRange.current
+
+      const firstItem = items[startIndex]
+      const lastItem = items[endIndex]
+      const nextFirstId =
+        firstItem && typeof firstItem === 'object' && 'id' in firstItem ? (firstItem as PhotoManifest).id : undefined
+      const nextLastId =
+        lastItem && typeof lastItem === 'object' && 'id' in lastItem ? (lastItem as PhotoManifest).id : undefined
+
+      if (
+        previousRange.start === startIndex &&
+        previousRange.end === endIndex &&
+        previousRange.firstId === nextFirstId &&
+        previousRange.lastId === nextLastId
+      ) {
+        return
+      }
+
       // 过滤出照片类型的items (排除header等)
       const visiblePhotos = items
         .slice(startIndex, endIndex + 1)
         .filter((item): item is PhotoManifest => item && typeof item === 'object' && 'id' in item)
 
       if (visiblePhotos.length === 0) {
+        currentRange.current = { start: startIndex, end: endIndex, firstId: nextFirstId, lastId: nextLastId }
         setDateRange({
           startDate: null,
           endDate: null,
@@ -157,17 +182,34 @@ export const useVisiblePhotosDateRange = (_photos: PhotoManifest[]) => {
       const formattedRange = formatDateRange(startDate, endDate)
       const location = extractLocation(visiblePhotos)
 
-      setDateRange({
+      const nextRange: DateRange = {
         startDate,
         endDate,
         formattedRange,
         location,
+      }
+
+      setDateRange((prev) => {
+        const prevStart = prev.startDate?.getTime()
+        const prevEnd = prev.endDate?.getTime()
+        const nextStart = nextRange.startDate?.getTime()
+        const nextEnd = nextRange.endDate?.getTime()
+
+        if (
+          prevStart === nextStart &&
+          prevEnd === nextEnd &&
+          prev.formattedRange === nextRange.formattedRange &&
+          prev.location === nextRange.location
+        ) {
+          return prev
+        }
+        return nextRange
       })
 
       // 更新当前范围
-      currentRange.current = { start: startIndex, end: endIndex }
+      currentRange.current = { start: startIndex, end: endIndex, firstId: nextFirstId, lastId: nextLastId }
     },
-    [getPhotoDate, formatDateRange],
+    [getPhotoDate, formatDateRange, extractLocation],
   )
 
   // 用于传递给 masonry 的 onRender 回调

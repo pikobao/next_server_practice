@@ -23,3 +23,21 @@ apps/web/src/data/photos-manifest.json
 apps/web/public/thumbnails
 apps/web/public/photos
 apps/web/public/originals
+
+# 根目录照片文件夹（包含大文件）
+photos/
+
+# 压缩文件
+*.tar.gz
+*.zip
+*.rar
+*.7z
+
+# 大文件类型
+*.MOV
+*.mov
+*.mp4
+*.avi
+*.mkv
+*.flv
+*.wmv
